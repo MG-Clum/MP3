@@ -1,0 +1,104 @@
+class Voiture:
+    def __init__(self, immatriculation, marque, proprietaire):
+        self.immatriculation = immatriculation
+        self.marque = marque
+        self.proprietaire = proprietaire
+        self.abonne = False
+        self.place_abonnement = None
+
+    def get_immatriculation(self):
+        return self.immatriculation
+
+    def get_marque(self):
+        return self.marque
+
+    def get_proprietaire(self):
+        return self.proprietaire
+
+    def est_abonne(self):
+        return self.abonne
+
+
+class Parking:
+    def __init__(self):
+        self.abonnes = []
+        self.places = {}
+        for niveau in range(5):
+            for numero in range(1, 81):
+                self.places[niveau * 100 + numero] = None
+
+    def abonner(self, voiture, numero_place):
+        if numero_place not in self.places:
+            return False
+        for abonne in self.abonnes:
+            if abonne.place_abonnement == numero_place:
+                return False
+        voiture.abonne = True
+        voiture.place_abonnement = numero_place
+        self.abonnes.append(voiture)
+        return True
+
+    def annuler_abonnement(self, voiture):
+        if voiture in self.abonnes:
+            self.abonnes.remove(voiture)
+        voiture.abonne = False
+        voiture.place_abonnement = None
+
+    def affecter_place(self, voiture, numero_place):
+        if numero_place not in self.places:
+            return False
+        if self.places[numero_place] is not None:
+            return False
+        self.places[numero_place] = voiture
+        return True
+
+    def liberer_place(self, numero_place):
+        self.places[numero_place] = None
+
+    def occupant_place(self, numero_place):
+        return self.places[numero_place]
+
+    def places_abonnes_occupees(self):
+        liste = []
+        for abonne in self.abonnes:
+            numero = abonne.place_abonnement
+            voiture = self.places[numero]
+            if voiture is not None and voiture != abonne:
+                liste.append(numero)
+        return liste
+
+    def nombre_places_libres(self):
+        places_abonnes = []
+        for abonne in self.abonnes:
+            places_abonnes.append(abonne.place_abonnement)
+        total = 0
+        for numero in self.places:
+            if self.places[numero] is None and numero not in places_abonnes:
+                total = total + 1
+        return total
+
+    def afficher_niveau(self, niveau):
+        print("Niveau", niveau)
+        for ligne in range(4):
+            texte = ""
+            for colonne in range(20):
+                numero = niveau * 100 + ligne * 20 + colonne + 1
+                if self.places[numero] is not None:
+                    texte = texte + "X"
+                else:
+                    texte = texte + "."
+            print(texte)
+
+parking = Parking()
+
+voiture1 = Voiture("AB-123-CD", "Renault", "Dupont")
+voiture2 = Voiture("CD-321-1B", "Peugeot", "Martin")
+
+parking.abonner(voiture1, 105)
+parking.affecter_place(voiture2, 105)
+
+print(parking.occupant_place(105).get_proprietaire())
+print(parking.occupant_place(106))
+print(parking.places_abonnes_occupees())
+print(parking.nombre_places_libres())
+parking.afficher_niveau(1)
