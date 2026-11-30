@@ -1,3 +1,34 @@
+import customtkinter as ctk
+x_fenetre = 500
+y_fenetre = 600
+
+class App(ctk.CTk):
+    ctk.set_appearance_mode("system")
+    ctk.set_default_color_theme("blue")
+    app = ctk.CTk()
+    app.title("Parking clément Prime CustomTkinter c'est guez")
+    app.geometry(f"{x_fenetre}x{y_fenetre}")
+
+class App(ctk.CTk):
+    def __init__(self):
+        super().__init__()
+
+        self.title("my app")
+        self.geometry("400x150")
+        self.grid_columnconfigure((0, 1), weight=1)
+
+        self.button = ctk.CTkButton(self, text="my button", command=self.button_afficher_callback)
+        self.button.grid(row=0, column=0, padx=20, pady=20, sticky="ew", columnspan=2)
+        self.checkbox_1 = ctk.CTkCheckBox(self, text="checkbox 1")
+        self.checkbox_1.grid(row=1, column=0, padx=20, pady=(0, 20), sticky="w")
+        self.checkbox_2 = ctk.CTkCheckBox(self, text="checkbox 2")
+        self.checkbox_2.grid(row=1, column=1, padx=20, pady=(0, 20), sticky="w")
+        
+    def button_afficher_callback(self):
+        parking.afficher_niveau(1)
+
+
+
 class Voiture:
     def __init__(self, immatriculation, marque, proprietaire):
         self.immatriculation = immatriculation
@@ -101,4 +132,7 @@ print(parking.occupant_place(105).get_proprietaire())
 print(parking.occupant_place(106))
 print(parking.places_abonnes_occupees())
 print(parking.nombre_places_libres())
-parking.afficher_niveau(1)
+#parking.afficher_niveau(1)
+
+app = App()
+app.mainloop()
