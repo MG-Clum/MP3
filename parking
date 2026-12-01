@@ -1,32 +1,139 @@
 import customtkinter as ctk
-x_fenetre = 500
-y_fenetre = 600
+from tkinter import Listbox, END 
+import sys
+
+x_fenetre = 1920
+y_fenetre = 1080
+
+ctk.set_appearance_mode("#242424")
+ctk.set_default_color_theme("blue")
+
+etage = ["étage 1", "étage 2", "étage 3", "étage 4"]
+n_etage = len(etage)
+
+class RedirectionConsole:
+    def __init__(self, textbox):
+        self.textbox = textbox
+        self.console_originale = sys.__stdout__
+
+    def write(self, texte):
+        self.console_originale.write(texte)   # garde aussi la vraie console
+        self.textbox.configure(state="normal")
+        self.textbox.insert("end", texte)
+        self.textbox.see("end")               # défile vers le bas
+        self.textbox.configure(state="disabled")
+
+    def flush(self):
+        self.console_originale.flush()
 
 class App(ctk.CTk):
-    ctk.set_appearance_mode("system")
-    ctk.set_default_color_theme("blue")
-    app = ctk.CTk()
-    app.title("Parking clément Prime CustomTkinter c'est guez")
-    app.geometry(f"{x_fenetre}x{y_fenetre}")
-
-class App(ctk.CTk):
-    def __init__(self):
+    def __init__(self, parking):
         super().__init__()
+        self.parking = parking
+        self.title("Parking")
+        self.geometry(f"{x_fenetre}x{y_fenetre}")
+        self.grid_columnconfigure((0, 1, 2, 3, 4, 5, 6), weight=1)
 
-        self.title("my app")
-        self.geometry("400x150")
-        self.grid_columnconfigure((0, 1), weight=1)
+        self.liste_etage()
 
-        self.button = ctk.CTkButton(self, text="my button", command=self.button_afficher_callback)
-        self.button.grid(row=0, column=0, padx=20, pady=20, sticky="ew", columnspan=2)
-        self.checkbox_1 = ctk.CTkCheckBox(self, text="checkbox 1")
-        self.checkbox_1.grid(row=1, column=0, padx=20, pady=(0, 20), sticky="w")
-        self.checkbox_2 = ctk.CTkCheckBox(self, text="checkbox 2")
-        self.checkbox_2.grid(row=1, column=1, padx=20, pady=(0, 20), sticky="w")
+        self.button = ctk.CTkButton(self, text="afficher étage", command=self.button_afficher_callback)
+        self.button.grid(row=6, column=4, padx=20, pady=20, sticky="ew", columnspan=2)
+
+        self.button = ctk.CTkButton(self, text="afficher nombre place disponnible", command=self.button_nombre_places_disponibles_callback)
+        self.button.grid(row=4, column=4, padx=20, pady=20, sticky="ew", columnspan=2)
+
+        self.button = ctk.CTkButton(self, text="afficher les places resserver occuper", command=self.button_nombre_places_reserve_pris_callback)
+        self.button.grid(row=2, column=4, padx=20, pady=20, sticky="ew", columnspan=2)
+
+        self.button = ctk.CTkButton(self, text="afficher quelle voiture occupe la place choisit", command=self.button_occupant_callback)
+        self.button.grid(row=3, column=4, padx=20, pady=20, sticky="ew", columnspan=2)
+
+        self.button = ctk.CTkButton(self, text="afficher le propriétaire", command=self.button_proprietaire_callback)
+        self.button.grid(row=5, column=4, padx=20, pady=20, sticky="ew", columnspan=2)
+
+        #console;
+        self.grid_rowconfigure(1, weight=1)
+        self.console = ctk.CTkTextbox(self, font=("Consolas", 20), state="disabled")
+        self.console.grid(row=0, column=0, rowspan=7, columnspan=4, padx=50, pady=50, sticky="nsew")
+        sys.stdout = RedirectionConsole(self.console)
+
+        self.entree = ctk.CTkEntry(self, placeholder_text="Numéro de place", width=200, font=("Verdana", 20))
+        self.entree.grid(row=1, column=4, padx=20, pady=10, sticky="w")
+        self.entree.bind("<Return>", self.button_occupant_callback)  # touche Entrée
+
+    def button_occupant_callback(self, event=None):
+        numero = self.lire_numero_place()
+        if numero is None:
+            return
+
+        voiture = self.parking.occupant_place(numero)
+        if voiture is None:
+            print(f"La place {numero} est vide")
+        else:
+            print(f"Place {numero} : {voiture.get_proprietaire()} ({voiture.get_immatriculation()})")
+
+    def button_proprietaire_callback(self):
+        numero = self.lire_numero_place()
+        if numero is None:          # saisie invalide
+            return
+
+        voiture = self.parking.occupant_place(numero)
+        if voiture is None:         # place vide
+            print(f"La place {numero} est vide, il n'y a pas de propriétaire")
+            return
+
+        print(f"Le propriétaire de la voiture à la place {numero} est : {voiture.get_proprietaire()}")
+
+    def lire_numero_place(self):
+        texte = self.entree.get().strip()   # strip() enlève les espaces autour
+
+        try:
+            numero = int(texte)
+        except ValueError:
+            print("Veuillez entrer un nombre")
+            return None
+
+        if numero not in self.parking.places:
+            print(f"La place {numero} n'existe pas")
+            return None
+
+        return numero
+    
+    def liste_etage(self):
+        self.lbox = Listbox(
+            self,
+            width=8,
+            height=n_etage,
+            font="Verdana 30 bold",
+            bg="#242424",
+            fg="white",
+            selectbackground="#535353",
+            selectforeground="white",
+            borderwidth=0,
+            relief="flat",
+            highlightthickness=0,
+            highlightbackground="#242424",
+            highlightcolor="#242424",
+            exportselection=False,
+            )
         
-    def button_afficher_callback(self):
-        parking.afficher_niveau(1)
+        self.lbox.grid(row=0, column=4, padx=50, pady=50, sticky="w")
 
+        for item in etage:
+            self.lbox.insert(END, item)
+
+    def button_afficher_callback(self):
+        selection = self.lbox.curselection()
+        if not selection:
+            return print("aucun étage n'est selectionner")
+        niveau = selection[0] + 1
+        self.parking.afficher_niveau(niveau)
+    
+    def button_nombre_places_disponibles_callback(self):
+        print(f"Le nombre de place libre est : {parking.nombre_places_libres()}")
+
+    def button_nombre_places_reserve_pris_callback(self):
+        print(f"Les places resserver occuper sont : {parking.places_abonnes_occupees()}")
 
 
 class Voiture:
@@ -128,11 +235,11 @@ voiture2 = Voiture("CD-321-1B", "Peugeot", "Martin")
 parking.abonner(voiture1, 105)
 parking.affecter_place(voiture2, 105)
 
-print(parking.occupant_place(105).get_proprietaire())
-print(parking.occupant_place(106))
-print(parking.places_abonnes_occupees())
-print(parking.nombre_places_libres())
+#print(parking.occupant_place(105).get_proprietaire())
+#print(parking.occupant_place(106))
+#print(parking.places_abonnes_occupees())
+#print(parking.nombre_places_libres())
 #parking.afficher_niveau(1)
 
-app = App()
+app = App(parking)
 app.mainloop()
